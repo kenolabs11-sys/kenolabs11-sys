@@ -1,0 +1,35 @@
+name: Refresh public profile
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: public-profile-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.repository == 'kenolabs11-sys/kenolabs11-sys' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 1
+      - name: Test rate protection and public data boundary
+        run: node --test .github/public-refresh/test-rate-protection.mjs .github/public-refresh/test-intelligence.mjs .github/public-refresh/test-pulse.mjs
+      - name: Fetch and render public data
+        env:
+          KENO_PUBLIC_READ_TOKEN: ${{ github.token }}
+        run: node .github/public-refresh/refresh.mjs
+      - name: Commit only approved public outputs
+        run: |
+          git add -- README.md STATIC.md assets/intelligence/public-*.svg assets/intelligence/projects-*.svg assets/intelligence/contributions-*.svg
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh public profile metrics"
+          git push origin HEAD:main

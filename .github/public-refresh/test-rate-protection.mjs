@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRestFetch,RateLimitError} from './rate-protection.mjs';
+const url='https://api.github.com/repos/kenolabs11-sys/OrenvoPro';
+const quota=n=>({ok:true,status:200,headers:new Headers(),json:async()=>({resources:{core:{remaining:n,reset:1796165221}}})});
+const response=(status=200,headers={})=>({ok:status===200,status,headers:new Headers(headers),json:async()=>({})});
+test('quota preflight blocks low budget before data calls',async()=>{let calls=0;const f=createRestFetch({token:'',fetcher:async()=>{calls++;return quota(0)}});await assert.rejects(f(url),RateLimitError);assert.equal(calls,1);});
+test('credential restricted to exact API allowlist; GET and no redirect',async()=>{let calls=[];const f=createRestFetch({token:'test-only',fetcher:async(u,o)=>{calls.push([u,o]);return calls.length===1?quota(100):response()}});for(const u of ['https://github.com/users/kenolabs11-sys/contributions','https://api.github.com/repos/kenolabs11-sys/secret','https://api.github.com/repos/kenolabs11-sys/OrenvoPro/commits','https://evil.example/rate_limit'])await assert.rejects(f(u),/allowlist/);await assert.rejects(f(url,{method:'POST'}),/allowlist/);await f(url);assert.equal(calls.length,2);assert.ok(calls.every(([,o])=>o.headers.Authorization==='Bearer test-only'&&o.redirect==='error'&&o.method==='GET'));});
+test('403 quota and 429 stop immediately; no retry or fallback',async()=>{for(const status of [403,429]){let n=0;const f=createRestFetch({token:'',fetcher:async()=>++n===1?quota(100):response(status,{'x-ratelimit-remaining':'0'})});await assert.rejects(f(url),RateLimitError);await assert.rejects(f(url),RateLimitError);assert.equal(n,2);}});
+test('normal 403 remains permission failure',async()=>{let n=0;const f=createRestFetch({token:'',fetcher:async()=>++n===1?quota(100):response(403,{'x-ratelimit-remaining':'99'})});assert.equal((await f(url)).status,403);});
+test('bounded requests and reserve',async()=>{let n=0;const f=createRestFetch({token:'',budget:2,reserve:1,fetcher:async()=>++n===1?quota(10):response()});await f(url);await f(url);await assert.rejects(f(url),RateLimitError);assert.equal(n,3);});
+test('anonymous default when token explicitly empty',async()=>{let n=0;const f=createRestFetch({token:'',fetcher:async(u,o)=>{assert.ok(!o.headers.Authorization);return ++n===1?quota(60):response()}});await f(url);});
