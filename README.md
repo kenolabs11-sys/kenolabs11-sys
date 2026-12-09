@@ -25,7 +25,7 @@ Explore: [Orenvo Pro](https://github.com/kenolabs11-sys/OrenvoPro) / [StickerGra
 
 ## Contribution activity
 
-<p align="center"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/intelligence/contributions-mobile-dark.svg"><source media="(max-width: 600px)" srcset="assets/intelligence/contributions-mobile-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/intelligence/contributions-dark.svg"><img src="assets/intelligence/contributions-light.svg" alt="729 publicly visible contributions in the last year, 97 active days." width="960"></picture></p>
+<p align="center"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/intelligence/contributions-mobile-dark.svg"><source media="(max-width: 600px)" srcset="assets/intelligence/contributions-mobile-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/intelligence/contributions-dark.svg"><img src="assets/intelligence/contributions-light.svg" alt="732 publicly visible contributions in the last year, 98 active days." width="960"></picture></p>
 
 Public profile activity (may include anonymous private contributions).
 
